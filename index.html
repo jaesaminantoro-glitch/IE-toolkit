@@ -1434,7 +1434,7 @@
                             if (d.line) { activeLine = d.line; localStorage.setItem(LS_KEY_ACTIVE_LINE, activeLine); }
                             if (d.model) { activeModel = d.model; localStorage.setItem(LS_KEY_ACTIVE_MODEL, activeModel); }
                             updateLineDisplay(); updateModelDisplay();
-                            if (!first.preinstall && first.noSop) { if (mode === 'siklus') selectSiklus(first.noSop); else selectSop(first.noSop); }
+                            if (!first.preinstall && first.noSop) { if (mode === 'siklus') selectSiklus(first.noSop, first.namaSop); else selectSop(first.noSop); }
                             currentLaps = d.laps;
                             if (mode === 'elemen' && !first.preinstall) {
                                 const last = currentLaps[currentLaps.length - 1];
@@ -3385,39 +3385,48 @@ function switchLineModelTab(tab) {
             else { b.scrollIntoView({ behavior: 'smooth', block: 'end' }); setTimeout(() => { p.classList.add('open'); b.classList.add('open'); document.getElementById('siklusSearchInput')?.focus(); renderSiklusDropdownList(); }, 250); }
         }
         function closeSiklusDropdown() { document.getElementById('siklusDropdownPanel')?.classList.remove('open'); document.getElementById('siklusDropdownBtn')?.classList.remove('open'); const si = document.getElementById('siklusSearchInput'); if (si) si.value = ''; }
+        let siklusDropdownItems = [];
         function renderSiklusDropdownList() {
             const l = document.getElementById('siklusDropdownList'); if (!l) return;
             const s = (document.getElementById('siklusSearchInput')?.value || '').toLowerCase().trim();
             let fl = siklusMasterList.filter(x => x.line === activeLine);
             if (activeModel && activeModel !== '-') fl = fl.filter(x => (x.model || '-') === activeModel);
-            const nos = [...new Set(fl.map(x => x.noSop))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
-            let f = nos;
-            if (s) f = nos.filter(no => { const fi = fl.find(x => x.noSop === no); return String(no).toLowerCase().includes(s) || (fi?.namaSop || '').toLowerCase().includes(s); });
+            // Satu item per (No. SOP + Nama SOP): No. SOP yang sama dengan nama berbeda tampil terpisah
+            const seen = new Set(); let items = [];
+            fl.forEach(x => { const k = x.noSop + '\u0001' + x.namaSop; if (!seen.has(k)) { seen.add(k); items.push({ noSop: x.noSop, namaSop: x.namaSop || '' }); } });
+            items.sort((a, b) => String(a.noSop).localeCompare(String(b.noSop), undefined, { numeric: true }) || String(a.namaSop).localeCompare(String(b.namaSop), undefined, { numeric: true }));
+            if (s) items = items.filter(it => String(it.noSop).toLowerCase().includes(s) || it.namaSop.toLowerCase().includes(s));
+            siklusDropdownItems = items;
             let h = '';
-            if (f.length === 0) h = `<div class="custom-dropdown-empty">${fl.length === 0 ? 'Belum ada SOP' : 'Tidak ada cocok'}</div>`;
-            else f.forEach(no => {
-                const fi = fl.find(x => x.noSop === no);
-                const is = currentSiklusNo === no;
-                h += `<div class="custom-dropdown-item ${is ? 'selected' : ''}" onclick="selectSiklus('${escapeHtml(no)}')">${is ? '✅ ' : ''}${escapeHtml(no)} · ${escapeHtml(fi?.namaSop || '')}</div>`;
+            if (items.length === 0) h = `<div class="custom-dropdown-empty">${fl.length === 0 ? 'Belum ada SOP' : 'Tidak ada cocok'}</div>`;
+            else items.forEach((it, i) => {
+                const is = currentSiklusNo === it.noSop && currentSiklusNama === it.namaSop;
+                h += `<div class="custom-dropdown-item ${is ? 'selected' : ''}" onclick="selectSiklusIdx(${i})">${is ? '✅ ' : ''}${escapeHtml(it.noSop)} · ${escapeHtml(it.namaSop)}</div>`;
             });
             l.innerHTML = h;
         }
-        function selectSiklus(no) {
+        function selectSiklusIdx(i) { const it = siklusDropdownItems[i]; if (it) selectSiklus(it.noSop, it.namaSop); }
+        function selectSiklus(no, nama) {
             closeSiklusDropdown(); if (!no) return;
-            if (currentSiklusNo === no) return;
+            if (nama === undefined || nama === null) {
+                let c = siklusMasterList.filter(x => x.line === activeLine && x.noSop === no);
+                if (activeModel && activeModel !== '-') c = c.filter(x => (x.model || '-') === activeModel);
+                nama = c.length ? c[0].namaSop : '';
+            }
+            if (currentSiklusNo === no && currentSiklusNama === nama) return;
             if (currentLaps.length > 0) { if (!confirm('⚠️ Ganti SOP reset siklus. Lanjut?')) return; currentLaps = []; updateLapsUI(); }
             currentSiklusNo = no;
-            let fl = siklusMasterList.filter(x => x.line === activeLine && x.noSop === no);
+            currentSiklusNama = nama;
+            let fl = siklusMasterList.filter(x => x.line === activeLine && x.noSop === no && x.namaSop === nama);
             if (activeModel && activeModel !== '-') fl = fl.filter(x => (x.model || '-') === activeModel);
             activeSiklusList = fl;
-            if (activeSiklusList.length > 0) currentSiklusNama = activeSiklusList[0].namaSop;
             const lb = document.getElementById('siklusDropdownLabel'); if (lb) { lb.innerText = `${no} · ${currentSiklusNama}`; lb.className = 'text-gray-800 font-semibold'; }
             document.getElementById('inputNo').value = no;
             document.getElementById('inputProcess').value = currentSiklusNama;
             document.getElementById('siklusActiveInfo').classList.remove('hidden');
             const ne = document.getElementById('siklusActiveName'); if (ne) ne.innerText = `${no} · ${currentSiklusNama}`;
-                        updateLapButtonLabel(); renderSiklusDropdownList();
-            
+            updateLapButtonLabel(); renderSiklusDropdownList();
+
             // Auto-scroll ke tombol Simpan setelah pilih SOP (mode siklus)
             setTimeout(() => {
                 const cb = document.getElementById('commitBtn');
@@ -4498,7 +4507,7 @@ function switchLineModelTab(tab) {
         function restudyMatches() {
             if (!restudyCtx || restudyCtx.mode !== currentMode) return false;
             const c = restudyCtx;
-            if (currentMode === 'siklus') return currentSiklusNo === c.noSop;
+            if (currentMode === 'siklus') return currentSiklusNo === c.noSop && currentSiklusNama === (c.namaSop || '');
             if (currentMode === 'elemen') return currentElemenNo === c.noSop;
             if (currentMode === 'mesin') {
                 let proc, sub;
@@ -4540,12 +4549,11 @@ function switchLineModelTab(tab) {
                 label = `${it.process || '-'} · ${it.subMachine || '-'}`;
                 restudyCtx = { mode: 'mesin', process: it.process || '', subMachine: it.subMachine || '-', label };
             } else if (currentMode === 'siklus') {
-                currentSiklusNo = '';
-                selectSiklus(it.noSop);
-                if (currentSiklusNo !== it.noSop) return;   // dibatalkan
-                currentSiklusNama = it.namaSop || currentSiklusNama;
+                currentSiklusNo = ''; currentSiklusNama = '';
+                selectSiklus(it.noSop, it.namaSop);
+                if (currentSiklusNo !== it.noSop || currentSiklusNama !== (it.namaSop || '')) return;   // dibatalkan
                 label = `${it.noSop} · ${it.namaSop || ''}`;
-                restudyCtx = { mode: 'siklus', noSop: it.noSop, label };
+                restudyCtx = { mode: 'siklus', noSop: it.noSop, namaSop: it.namaSop || '', label };
             } else if (currentMode === 'elemen') {
                 currentElemenNo = '';
                 selectSop(it.noSop);
