@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time Study</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding-bottom:150px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f4f6;color:#1f2330}
+.top{background:#ede7f6;padding:14px 16px;text-align:center;font-weight:600;font-size:18px;position:sticky;top:0;z-index:5}
+.wrap{max-width:720px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.seg{display:flex;gap:8px;margin-bottom:12px}
+.seg button{flex:1;padding:12px;border-radius:12px;border:1.5px solid #d9d4ea;background:#fff;font-size:15px;font-weight:600;color:#5b4b8a}
+.seg button.on{background:#6d4fc2;border-color:#6d4fc2;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .full{grid-column:1/-1}
+label{display:block;font-size:12px;color:#6b7080;margin-bottom:4px}
+input{width:100%;padding:10px 12px;border:1px solid #d6d8e0;border-radius:10px;font-size:15px;background:#fff;color:#1f2330}
+input:focus{outline:2px solid #b9a8ee;border-color:#6d4fc2}
+.tcard{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:12px;text-align:center;color:#fff;margin-bottom:12px}
+.tcard .lb{font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.timer{font-size:clamp(2.75rem,14vw,4rem);line-height:1.1;font-weight:700;letter-spacing:.05em;color:#4ade80;font-family:ui-monospace,Menlo,Consolas,monospace;user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums}
+.split{font-size:12px;color:#60a5fa;height:16px;font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(17,24,39,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:10px calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));z-index:40;box-shadow:0 -4px 20px rgba(0,0,0,.3);border-top:1px solid #374151}
+.bar .row{display:flex;gap:8px;max-width:720px;margin:0 auto}
+.bb{touch-action:manipulation;flex:1;padding:18px 8px;border-radius:12px;font-weight:700;font-size:14px;color:#fff;border:none;cursor:pointer;transition:transform .1s,opacity .15s,background-color .2s;user-select:none}
+.bb:active:not(:disabled){transform:scale(.95);opacity:.85}
+.bb:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+.g{background:#16a34a}.y{background:#ca8a04}.bl{background:#2563eb}.r{background:#dc2626}
+.status{text-align:center;font-size:10px;color:#9ca3af;margin-top:6px}
+.lap{display:flex;align-items:center;gap:14px;padding:8px 0}
+.n{width:40px;height:40px;border-radius:50%;background:#e3f0fc;color:#1976d2;display:flex;align-items:center;justify-content:center;font-weight:600}
+.lap span{font-size:18px}
+.undo{background:none;border:none;color:#d84a4a;font-size:13px;margin-top:4px;padding:6px 0;cursor:pointer}
+.none{color:#9ca3af;text-align:center;font-size:14px;padding:6px}
+h3{margin:0 0 8px;font-size:20px}
+.sum div{font-size:15px;line-height:1.9}
+.mets{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.m{background:#fff;border-radius:16px;padding:16px;text-align:center}
+.m small{display:block;color:#6b7080;font-size:13px;margin-bottom:4px}
+.m b{font-size:34px;font-weight:700}.m i{font-style:normal;font-size:13px;color:#6b7080;margin-left:3px}
+.act{display:flex;gap:8px;margin-top:12px}
+.act button{flex:1;padding:13px;border-radius:12px;border:1.5px solid #6d4fc2;background:#fff;color:#6d4fc2;font-weight:600;font-size:15px}
+.note{text-align:center;font-size:12px;color:#9094a3;margin:10px 0 20px}
+</style>
+</head>
+<body>
+<div class="top">Time Study</div>
+<div class="wrap">
+  <div class="seg"><button id="bm" class="on">Mesin</button><button id="bs">Siklus</button></div>
+  <div class="card"><div class="grid" id="fields"></div></div>
+  <div class="tcard">
+    <div class="lb">Total Elapsed</div>
+    <div class="timer" id="clock">00:00.00</div>
+    <div class="split" id="split">Split Terakhir: --:--.--</div>
+  </div>
+  <div class="card" id="laps"></div>
+  <div class="card sum"><h3>Result Summary</h3><div id="sum"></div></div>
+  <div class="mets" id="mets"></div>
+  <div class="act"><button id="bshot">Screenshot hasil</button><button id="breset">Hapus semua</button></div>
+  <p class="note">Hasil hanya tampil di layar ini dan tidak disimpan ke data mana pun.</p>
+</div>
+<div class="bar">
+  <div class="row">
+    <button id="bgo" class="bb g">▶️ START</button>
+    <button id="blap" class="bb bl" disabled>⏱️ LAP</button>
+    <button id="bstop" class="bb r" disabled>🔄 RESET</button>
+  </div>
+  <div class="status" id="status">Idle</div>
+</div>
+<script>
+window.onerror=function(m,u,l){var e=document.getElementById('status');if(e)e.textContent='Error: '+m+' (baris '+l+')'};
+var mode='mesin',laps=[],isRunning=false,startTime=0,elapsed=0,lastLapTs=0,iv=null,lastResult=null,wl=null;
+function $(i){return document.getElementById(i)}
+function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
+function fmt(ms){if(ms<0)ms=0;var t=ms/1000,m=Math.floor(t/60),sec=Math.floor(t%60),cs=Math.floor((ms%1000)/10);return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'.'+String(cs).padStart(2,'0')}
+function num(id,d){var e=$(id),n=e?parseFloat(String(e.value).replace(',','.')):NaN;return isNaN(n)?d:n}
+var saved={mesin:null,siklus:null};
+function keep(){saved[mode]={};document.querySelectorAll('#fields input').forEach(function(e){saved[mode][e.id]=e.value})}
+function fields(){
+  var h=mode==='siklus'
+   ?'<div><label>No. SOP</label><input id="f0" type="text" value="1"></div><div><label>Allowance (%)</label><input id="f2" type="number" inputmode="decimal" value="10" min="0"></div><div class="full"><label>Nama SOP</label><input id="f1" type="text" value=""></div><div><label>Operator</label><input id="f3" type="number" inputmode="numeric" value="1" min="1"></div><div><label>Unit per lap</label><input id="f4" type="number" inputmode="numeric" value="1" min="1"></div>'
+   :'<div class="full"><label>Nama mesin</label><input id="f1" type="text" value=""></div><div><label>Gerakan (detik)</label><input id="f5" type="number" inputmode="decimal" value="0" step="0.1" min="0"></div><div><label>Allowance (%)</label><input id="f2" type="number" inputmode="decimal" value="0" min="0"></div><div><label>Mesin aktual</label><input id="f3" type="number" inputmode="numeric" value="1" min="1"></div><div><label>NG rate (%)</label><input id="f4" type="number" inputmode="decimal" value="0" min="0" max="100"></div>';
+  $('fields').innerHTML=h;
+  var s=saved[mode];if(s)Object.keys(s).forEach(function(k){if($(k))$(k).value=s[k]});
+  document.querySelectorAll('#fields input').forEach(function(e){e.addEventListener('input',function(){keep();render()})});
+}
+function compute(){
+  var unit=mode==='siklus'?Math.max(1,num('f4',1)):1;
+  var avg=laps.length?laps.reduce(function(a,b){return a+b.dur},0)/laps.length:0;
+  var al=Math.max(0,num('f2',0))/100,nm=$('f1').value.trim();
+  var r={mode:mode,avg:avg,al:al,count:laps.length,name:nm,lines:[],mets:[]};
+  if(mode==='siklus'){
+    var op=Math.max(1,num('f3',1)),std=avg*(1+al),uph=std>0?Math.round(3600/std*op):0;
+    r.title='Siklus Time Study';
+    r.lines=['No. SOP: '+$('f0').value.trim(),'Nama SOP: '+nm,'Jumlah record: '+laps.length,'Unit per lap: '+unit,'Allowance: '+Math.round(al*1000)/10+'%','Operator: '+op];
+    r.mets=[['Average MT',avg.toFixed(2),'s','#1976d2'],['Standard MT',std.toFixed(2),'s','#2e7d32'],['UPH',uph,'units','#ef6c00'],['Operator',op,'org','#7b1fa2']];
+  }else{
+    var g=Math.max(0,num('f5',0)),am=Math.max(1,num('f3',1)),ng=Math.min(100,Math.max(0,num('f4',0)));
+    var ct=(avg+g),std2=ct*(1+al),cap=std2>0?Math.round(3600/std2*am*(1-ng/100)):0;
+    r.title='Mesin Time Study';
+    r.lines=['Nama mesin: '+nm,'Jumlah record: '+laps.length,'Gerakan: '+g+' s','Allowance: '+Math.round(al*1000)/10+'%','Mesin aktual: '+am,'NG rate: '+ng+'%'];
+    r.mets=[['Average CT',avg.toFixed(2),'s','#1976d2'],['Standard CT',std2.toFixed(2),'s','#2e7d32'],['Kapasitas',cap,'unit/jam','#ef6c00'],['Mesin aktual',am,'unit','#7b1fa2']];
+  }
+  return r;
+}
+function unitNow(){return mode==='siklus'?Math.max(1,Math.round(num('f4',1))):1}
+function setStart(m){var b=$('bgo');
+  if(m==='start'){b.textContent='▶️ START';b.className='bb g'}
+  else if(m==='pause'){b.textContent='⏸️ PAUSE';b.className='bb y'}
+  else{b.textContent='▶️ RESUME';b.className='bb g'}
+  $('bstop').textContent=(m==='pause')?'⏹️ STOP':'🔄 RESET'}
+function setStatus(t){$('status').textContent=t}
+function updateLapLabel(){$('blap').textContent=(mode==='siklus')?'✔️ SELESAI SOP':'⏱️ LAP'}
+function render(){
+  $('clock').textContent=fmt(elapsed);
+  updateLapLabel();
+  var L=$('laps');
+  L.innerHTML=laps.length
+    ?laps.map(function(x,i){return '<div class="lap"><div class="n">'+(i+1)+'</div><span>'+x.dur.toFixed(1)+' s'+(x.batch>1?' <small style="color:#6b7080;font-size:12px">[×'+x.batch+'u]</small>':'')+'</span></div>'}).join('')+'<button class="undo" id="bundo">Hapus lap terakhir</button>'
+    :'<div class="none">Belum ada lap. Tekan Start, lalu Lap di akhir setiap siklus.</div>';
+  var u=$('bundo');if(u)u.onclick=function(){removeLap(laps.length-1)};
+  lastResult=compute();
+  $('sum').innerHTML=lastResult.lines.map(function(l){return '<div>'+esc(l)+'</div>'}).join('');
+  $('mets').innerHTML=lastResult.mets.map(function(m){return '<div class="m"><small>'+m[0]+'</small><b style="color:'+m[3]+'">'+m[1]+'</b><i>'+m[2]+'</i></div>'}).join('');
+}
+function vib(p){if(navigator.vibrate)navigator.vibrate(p)}
+async function wakeOn(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',function(){wl=null})}}catch(e){}}
+function wakeOff(){try{if(wl){wl.release();wl=null}}catch(e){}}
+function pushLap(dur,auto){
+  var u=unitNow(),per=u>1?dur/u:dur;
+  laps.push({dur:parseFloat(per.toFixed(2)),raw:parseFloat(dur.toFixed(2)),batch:u});
+  $('split').textContent=(auto?'+':'C'+laps.length+': +')+dur.toFixed(2)+'s'+(auto?' (auto)':'')+(u>1?' ÷ '+u+' = '+per.toFixed(2)+'s':'');
+  render()}
+function autoLapBeforeStop(){
+  if(!isRunning)return;
+  var dur=(Date.now()-lastLapTs)/1000;
+  if(dur>=0.1)pushLap(dur,true)}
+function toggleTimer(){
+  if(!isRunning){
+    lastLapTs=Date.now();startTime=Date.now()-elapsed;
+    iv=setInterval(function(){elapsed=Date.now()-startTime;$('clock').textContent=fmt(elapsed)},10);
+    setStart('pause');setStatus('Running');isRunning=true;
+    $('bstop').disabled=false;$('blap').disabled=false;wakeOn();vib(30);
+  }else{
+    autoLapBeforeStop();
+    clearInterval(iv);iv=null;
+    setStart('resume');setStatus('Paused');isRunning=false;$('blap').disabled=true;vib(30);
+  }
+}
+function stopTimer(){
+  wakeOff();if(iv){clearInterval(iv);iv=null}
+  isRunning=false;setStart('start');
+  $('bstop').disabled=true;$('blap').disabled=true;
+  elapsed=0;lastLapTs=0;$('clock').textContent=fmt(0);
+  if(laps.length){$('split').textContent='✅ '+laps.length+' siklus tercatat';setStatus('Stopped')}
+  else{$('split').textContent='Split Terakhir: --:--.--';setStatus('Stopped')}
+  vib([30,50,30])}
+function handleStopReset(){
+  if(isRunning){stopTimer();return}
+  wakeOff();clearInterval(iv);iv=null;
+  elapsed=0;lastLapTs=Date.now();$('clock').textContent=fmt(0);
+  setStart('start');$('bstop').disabled=true;$('blap').disabled=true;
+  if(laps.length){$('split').textContent='✅ '+laps.length+' siklus tercatat';setStatus('Stopped')}
+  else{$('split').textContent='Split Terakhir: --:--.--';setStatus('Idle')}
+}
+function recordLap(){
+  if(!isRunning)return;
+  var now=Date.now(),dur=(now-lastLapTs)/1000;
+  if(dur<0.1)return;
+  lastLapTs=now;pushLap(dur,false);vib(30)}
+function removeLap(i){
+  var r=laps[i],wasLast=(i===laps.length-1);
+  laps.splice(i,1);
+  if(isRunning&&wasLast&&r)lastLapTs-=r.raw*1000;
+  if(!laps.length)$('split').textContent='Split Terakhir: --:--.--';
+  render()}
+$('bgo').onclick=toggleTimer;
+$('blap').onclick=recordLap;
+$('bstop').onclick=handleStopReset;
+function resetAll(){wakeOff();clearInterval(iv);iv=null;isRunning=false;elapsed=0;lastLapTs=0;laps=[];setStart('start');$('bstop').disabled=true;$('blap').disabled=true;$('split').textContent='Split Terakhir: --:--.--';setStatus('Idle');render()}
+$('breset').onclick=function(){if(!laps.length&&elapsed===0&&!isRunning||confirm('Hapus semua lap dan reset stopwatch?'))resetAll()};
+function setMode(x){if(x===mode)return;if((laps.length||elapsed>0||isRunning)&&!confirm('Ganti mode akan mereset lap. Lanjut?'))return;keep();mode=x;$('bm').className=x==='mesin'?'on':'';$('bs').className=x==='siklus'?'on':'';fields();resetAll()}
+$('bm').onclick=function(){setMode('mesin')};
+$('bs').onclick=function(){setMode('siklus')};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&isRunning)wakeOn()});
+
+$('bshot').onclick=function(){
+  if(!laps.length){alert('Belum ada hasil untuk di-screenshot.');return}
+  var r=lastResult,S=2,W=720,pad=28,maxLaps=12;
+  var shown=laps.slice(0,maxLaps),extra=laps.length-shown.length;
+  var H=70+ (shown.length+(extra>0?1:0))*46+30 + 50+r.lines.length*30 + 30 + 2*118 + 70;
+  var c=document.createElement('canvas');c.width=W*S;c.height=H*S;var g=c.getContext('2d');g.scale(S,S);
+  var F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  function rr(x,y,w,h,rad,fill){g.fillStyle=fill;g.beginPath();g.moveTo(x+rad,y);g.arcTo(x+w,y,x+w,y+h,rad);g.arcTo(x+w,y+h,x,y+h,rad);g.arcTo(x,y+h,x,y,rad);g.arcTo(x,y,x+w,y,rad);g.closePath();g.fill()}
+  g.fillStyle='#f4f4f6';g.fillRect(0,0,W,H);
+  g.fillStyle='#ede7f6';g.fillRect(0,0,W,60);
+  g.fillStyle='#1f2330';g.font='600 22px '+F;g.textAlign='center';g.fillText(r.title,W/2,38);
+  var y=72;
+  rr(14,y,W-28,shown.length*46+(extra>0?46:0)+20,16,'#fff');y+=10;
+  g.textAlign='left';
+  shown.forEach(function(x,i){
+    g.fillStyle='#e3f0fc';g.beginPath();g.arc(pad+18,y+23,18,0,7);g.fill();
+    g.fillStyle='#1976d2';g.font='600 16px '+F;g.textAlign='center';g.fillText(i+1,pad+18,y+29);
+    g.fillStyle='#1f2330';g.font='20px '+F;g.textAlign='left';g.fillText(x.dur.toFixed(1)+' s'+(x.batch>1?'  [×'+x.batch+'u]':''),pad+52,y+30);y+=46});
+  if(extra>0){g.fillStyle='#6b7080';g.font='15px '+F;g.fillText('+ '+extra+' lap lainnya',pad+52,y+28);y+=46}
+  y+=24;
+  rr(14,y,W-28,50+r.lines.length*30,16,'#fff');
+  g.fillStyle='#1f2330';g.font='600 22px '+F;g.fillText('Result Summary',pad,y+36);
+  g.font='16px '+F;r.lines.forEach(function(l,i){g.fillText(l,pad,y+68+i*30)});
+  y+=50+r.lines.length*30+16;
+  var cw=(W-28-12)/2;
+  r.mets.forEach(function(m,i){
+    var x=14+(i%2)*(cw+12),yy=y+Math.floor(i/2)*130;
+    rr(x,yy,cw,118,16,'#fff');
+    g.textAlign='center';g.fillStyle='#6b7080';g.font='15px '+F;g.fillText(m[0],x+cw/2,yy+34);
+    g.fillStyle=m[3];g.font='700 40px '+F;var t=String(m[1]);g.fillText(t,x+cw/2,yy+84);
+    g.fillStyle='#6b7080';g.font='14px '+F;var tw=g.measureText(t).width;
+  });
+  y+=260;
+  g.textAlign='center';g.fillStyle='#9094a3';g.font='13px '+F;
+  g.fillText(new Date().toLocaleString('id-ID')+'  ·  tidak disimpan ke data',W/2,y+30);
+  c.toBlob(function(b){
+    var fname='time-study-'+r.mode+'-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.png';
+    var file=null;try{file=new File([b],fname,{type:'image/png'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:r.title}).catch(function(){});
+    }else{
+      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+    }
+  },'image/png');
+};
+try{fields();setStart('start');render()}catch(e){var st=$('status');if(st)st.textContent='Error: '+e.message}
+</script>
+</body>
+</html>
