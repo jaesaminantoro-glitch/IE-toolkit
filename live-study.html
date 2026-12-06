@@ -80,7 +80,7 @@ var saved={mesin:null,siklus:null};
 function keep(){saved[mode]={};document.querySelectorAll('#fields input').forEach(function(e){saved[mode][e.id]=e.value})}
 function fields(){
   var h=mode==='siklus'
-   ?'<div><label>No. SOP</label><input id="f0" type="text" value="1"></div><div><label>Allowance (%)</label><input id="f2" type="number" inputmode="decimal" value="10" min="0"></div><div class="full"><label>Nama SOP</label><input id="f1" type="text" value=""></div><div><label>Operator</label><input id="f3" type="number" inputmode="numeric" value="1" min="1"></div><div><label>Unit per lap</label><input id="f4" type="number" inputmode="numeric" value="1" min="1"></div>'
+   ?'<div><label>No. SOP</label><input id="f0" type="text" value="1"></div><div><label>Allowance (%)</label><input id="f2" type="number" inputmode="decimal" value="10" min="0"></div><div class="full"><label>Nama SOP</label><input id="f1" type="text" value=""></div><div><label>Unit per lap</label><input id="f4" type="number" inputmode="numeric" value="1" min="1"></div>'
    :'<div class="full"><label>Nama mesin</label><input id="f1" type="text" value=""></div><div><label>Gerakan (detik)</label><input id="f5" type="number" inputmode="decimal" value="0" step="0.1" min="0"></div><div><label>Allowance (%)</label><input id="f2" type="number" inputmode="decimal" value="0" min="0"></div><div><label>Mesin aktual</label><input id="f3" type="number" inputmode="numeric" value="1" min="1"></div><div><label>NG rate (%)</label><input id="f4" type="number" inputmode="decimal" value="0" min="0" max="100"></div>';
   $('fields').innerHTML=h;
   var s=saved[mode];if(s)Object.keys(s).forEach(function(k){if($(k))$(k).value=s[k]});
@@ -92,17 +92,18 @@ function compute(){
   var al=Math.max(0,num('f2',0))/100,nm=$('f1').value.trim();
   var r={mode:mode,avg:avg,al:al,count:laps.length,name:nm,lines:[],mets:[]};
   if(mode==='siklus'){
-    var op=Math.max(1,num('f3',1)),std=avg*(1+al),uph=std>0?Math.round(3600/std*op):0;
+    var std=avg*(1+al),uph=std>0?Math.round(3600/std):0;
     r.title='Siklus Time Study';
-    r.lines=['No. SOP: '+$('f0').value.trim(),'Nama SOP: '+nm,'Jumlah record: '+laps.length,'Unit per lap: '+unit,'Allowance: '+Math.round(al*1000)/10+'%','Operator: '+op];
-    r.mets=[['Average MT',avg.toFixed(2),'s','#1976d2'],['Standard MT',std.toFixed(2),'s','#2e7d32'],['UPH',uph,'units','#ef6c00'],['Operator',op,'org','#7b1fa2']];
+    r.lines=['No. SOP: '+$('f0').value.trim(),'Nama SOP: '+nm,'Jumlah record: '+laps.length,'Unit per lap: '+unit,'Allowance: '+Math.round(al*1000)/10+'%'];
+    r.mets=[['Average CT',avg.toFixed(2),'s','#1976d2'],['CT aktual',std.toFixed(2),'s','#2e7d32'],['UPH',uph,'units','#ef6c00']];
   }else{
     var g=Math.max(0,num('f5',0)),am=Math.max(1,num('f3',1)),ng=Math.min(100,Math.max(0,num('f4',0)));
     var ct=(avg+g),std2=ct*(1+al),cap=std2>0?Math.round(3600/std2*am*(1-ng/100)):0;
     r.title='Mesin Time Study';
     r.lines=['Nama mesin: '+nm,'Jumlah record: '+laps.length,'Gerakan: '+g+' s','Allowance: '+Math.round(al*1000)/10+'%','Mesin aktual: '+am,'NG rate: '+ng+'%'];
-    r.mets=[['Average CT',avg.toFixed(2),'s','#1976d2'],['Standard CT',std2.toFixed(2),'s','#2e7d32'],['Kapasitas',cap,'unit/jam','#ef6c00'],['Mesin aktual',am,'unit','#7b1fa2']];
+    r.mets=[['Average CT',avg.toFixed(2),'s','#1976d2'],['CT aktual',std2.toFixed(2),'s','#2e7d32'],['Kapasitas',cap,'unit/jam','#ef6c00'],['Mesin aktual',am,'unit','#7b1fa2']];
   }
+  if(!laps.length)r.mets=r.mets.map(function(m){return [m[0],'0',m[2],m[3]]});
   return r;
 }
 function unitNow(){return mode==='siklus'?Math.max(1,Math.round(num('f4',1))):1}
@@ -123,7 +124,7 @@ function render(){
   var u=$('bundo');if(u)u.onclick=function(){removeLap(laps.length-1)};
   lastResult=compute();
   $('sum').innerHTML=lastResult.lines.map(function(l){return '<div>'+esc(l)+'</div>'}).join('');
-  $('mets').innerHTML=lastResult.mets.map(function(m){return '<div class="m"><small>'+m[0]+'</small><b style="color:'+m[3]+'">'+m[1]+'</b><i>'+m[2]+'</i></div>'}).join('');
+  $('mets').innerHTML=lastResult.mets.map(function(m,i,arr){return '<div class="m"'+((arr.length%2&&i===arr.length-1)?' style="grid-column:1/-1"':'')+'><small>'+m[0]+'</small><b style="color:'+m[3]+'">'+m[1]+'</b><i>'+m[2]+'</i></div>'}).join('');
 }
 function vib(p){if(navigator.vibrate)navigator.vibrate(p)}
 async function wakeOn(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',function(){wl=null})}}catch(e){}}
@@ -190,7 +191,7 @@ $('bshot').onclick=function(){
   if(!laps.length){alert('Belum ada hasil untuk di-screenshot.');return}
   var r=lastResult,S=2,W=720,pad=28,maxLaps=12;
   var shown=laps.slice(0,maxLaps),extra=laps.length-shown.length;
-  var H=70+ (shown.length+(extra>0?1:0))*46+30 + 50+r.lines.length*30 + 30 + 2*118 + 70;
+  var mrows=Math.ceil(r.mets.length/2);var H=70+ (shown.length+(extra>0?1:0))*46+30 + 50+r.lines.length*30 + 30 + mrows*130 + 70;
   var c=document.createElement('canvas');c.width=W*S;c.height=H*S;var g=c.getContext('2d');g.scale(S,S);
   var F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
   function rr(x,y,w,h,rad,fill){g.fillStyle=fill;g.beginPath();g.moveTo(x+rad,y);g.arcTo(x+w,y,x+w,y+h,rad);g.arcTo(x+w,y+h,x,y+h,rad);g.arcTo(x,y+h,x,y,rad);g.arcTo(x,y,x+w,y,rad);g.closePath();g.fill()}
@@ -212,13 +213,14 @@ $('bshot').onclick=function(){
   y+=50+r.lines.length*30+16;
   var cw=(W-28-12)/2;
   r.mets.forEach(function(m,i){
-    var x=14+(i%2)*(cw+12),yy=y+Math.floor(i/2)*130;
-    rr(x,yy,cw,118,16,'#fff');
-    g.textAlign='center';g.fillStyle='#6b7080';g.font='15px '+F;g.fillText(m[0],x+cw/2,yy+34);
-    g.fillStyle=m[3];g.font='700 40px '+F;var t=String(m[1]);g.fillText(t,x+cw/2,yy+84);
+    var full=(r.mets.length%2&&i===r.mets.length-1),w2=full?(W-28):cw;
+    var x=full?14:14+(i%2)*(cw+12),yy=y+Math.floor(i/2)*130;
+    rr(x,yy,w2,118,16,'#fff');
+    g.textAlign='center';g.fillStyle='#6b7080';g.font='15px '+F;g.fillText(m[0],x+w2/2,yy+34);
+    g.fillStyle=m[3];g.font='700 40px '+F;var t=String(m[1]);g.fillText(t,x+w2/2,yy+84);
     g.fillStyle='#6b7080';g.font='14px '+F;var tw=g.measureText(t).width;
   });
-  y+=260;
+  y+=mrows*130;
   g.textAlign='center';g.fillStyle='#9094a3';g.font='13px '+F;
   g.fillText(new Date().toLocaleString('id-ID')+'  ·  tidak disimpan ke data',W/2,y+30);
   c.toBlob(function(b){
