@@ -61,6 +61,15 @@ h3{margin:0 0 8px;font-size:20px}
   <div class="act"><button id="bshot">Screenshot hasil</button><button id="breset">Hapus semua</button></div>
   <p class="note">Hasil hanya tampil di layar ini dan tidak disimpan ke data mana pun.</p>
 </div>
+<div id="shotBox" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);flex-direction:column;align-items:center;padding:12px;gap:10px">
+  <div style="color:#fff;font-size:13px;text-align:center">Tekan lama gambar, lalu pilih <b>Simpan ke Foto / Galeri</b></div>
+  <div style="flex:1;min-height:0;width:100%;overflow:auto;text-align:center"><img id="shotImg" alt="Hasil time study" style="max-width:100%;border-radius:8px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto"></div>
+  <div style="display:flex;gap:8px;width:100%;max-width:520px">
+    <button id="shotShare" class="bb g" style="padding:14px 6px">Bagikan / Simpan</button>
+    <button id="shotDl" class="bb bl" style="padding:14px 6px">Unduh</button>
+    <button id="shotClose" class="bb r" style="padding:14px 6px">Tutup</button>
+  </div>
+</div>
 <div class="bar">
   <div class="row">
     <button id="bgo" class="bb g">▶️ START</button>
@@ -225,14 +234,25 @@ $('bshot').onclick=function(){
   g.fillText(new Date().toLocaleString('id-ID')+'  ·  tidak disimpan ke data',W/2,y+30);
   c.toBlob(function(b){
     var fname='time-study-'+r.mode+'-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.png';
-    var file=null;try{file=new File([b],fname,{type:'image/png'})}catch(e){}
-    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],title:r.title}).catch(function(){});
-    }else{
-      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-    }
+    showShot(b,fname,r.title);
   },'image/png');
 };
+var shotUrl=null;
+function showShot(blob,fname,title){
+  if(shotUrl)URL.revokeObjectURL(shotUrl);
+  shotUrl=URL.createObjectURL(blob);
+  $('shotImg').src=shotUrl;$('shotBox').style.display='flex';
+  $('shotShare').onclick=function(){
+    var file=null;try{file=new File([blob],fname,{type:'image/png'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:title}).catch(function(){});
+    }else{dl(blob,fname)}
+  };
+  $('shotDl').onclick=function(){dl(blob,fname)};
+}
+function dl(blob,fname){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},3000)}
+$('shotClose').onclick=function(){$('shotBox').style.display='none'};
+
 try{fields();setStart('start');render()}catch(e){var st=$('status');if(st)st.textContent='Error: '+e.message}
 </script>
 </body>
