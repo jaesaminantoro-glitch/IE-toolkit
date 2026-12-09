@@ -43,33 +43,30 @@ h3{margin:0 0 8px;font-size:20px}
 .act{display:flex;gap:8px;margin-top:12px}
 .act button{flex:1;padding:13px;border-radius:12px;border:1.5px solid #6d4fc2;background:#fff;color:#6d4fc2;font-weight:600;font-size:15px}
 .note{text-align:center;font-size:12px;color:#9094a3;margin:10px 0 20px}
+body.shotmode{padding-bottom:12px}
+body.shotmode .top,body.shotmode .seg,body.shotmode #fieldsCard,body.shotmode #timerCard,body.shotmode .bar,body.shotmode .act,body.shotmode #noteTxt,body.shotmode .undo{display:none!important}
+body.shotmode #shotTitle{display:block!important}
+body.shotmode .wrap{padding-top:10px}
 </style>
 </head>
 <body>
 <div class="top">Time Study</div>
 <div class="wrap">
   <div class="seg"><button id="bm" class="on">Mesin</button><button id="bs">Siklus</button></div>
-  <div class="card"><div class="grid" id="fields"></div></div>
-  <div class="tcard">
+  <div class="card" id="fieldsCard"><div class="grid" id="fields"></div></div>
+  <div class="tcard" id="timerCard">
     <div class="lb">Total Elapsed</div>
     <div class="timer" id="clock">00:00.00</div>
     <div class="split" id="split">Split Terakhir: --:--.--</div>
   </div>
+  <div id="shotTitle" class="card" style="display:none;text-align:center"><div style="font-weight:700;font-size:18px" id="stName"></div><div style="font-size:12px;color:#6b7080;margin-top:2px" id="stDate"></div></div>
   <div class="card" id="laps"></div>
   <div class="card sum"><h3>Result Summary</h3><div id="sum"></div></div>
   <div class="mets" id="mets"></div>
-  <div class="act"><button id="bshot">Screenshot hasil</button><button id="breset">Hapus semua</button></div>
-  <p class="note">Hasil hanya tampil di layar ini dan tidak disimpan ke data mana pun.</p>
+  <div class="act"><button id="bshot">Mode screenshot</button><button id="breset">Hapus semua</button></div>
+  <p class="note" id="noteTxt">Hasil hanya tampil di layar ini dan tidak disimpan ke data mana pun.</p>
 </div>
-<div id="shotBox" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);flex-direction:column;align-items:center;padding:12px;gap:10px">
-  <div style="color:#fff;font-size:13px;text-align:center">Tekan lama gambar, lalu pilih <b>Simpan ke Foto / Galeri</b></div>
-  <div style="flex:1;min-height:0;width:100%;overflow:auto;text-align:center"><img id="shotImg" alt="Hasil time study" style="max-width:100%;border-radius:8px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto"></div>
-  <div style="display:flex;gap:8px;width:100%;max-width:520px">
-    <button id="shotShare" class="bb g" style="padding:14px 6px">Bagikan / Simpan</button>
-    <button id="shotDl" class="bb bl" style="padding:14px 6px">Unduh</button>
-    <button id="shotClose" class="bb r" style="padding:14px 6px">Tutup</button>
-  </div>
-</div>
+<div id="shotHint" style="display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(17,24,39,.92);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;z-index:100;text-align:center;max-width:90%">Screenshot dari HP sekarang. Ketuk layar 2x untuk keluar.</div>
 <div class="bar">
   <div class="row">
     <button id="bgo" class="bb g">▶️ START</button>
@@ -196,62 +193,24 @@ $('bm').onclick=function(){setMode('mesin')};
 $('bs').onclick=function(){setMode('siklus')};
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&isRunning)wakeOn()});
 
-$('bshot').onclick=function(){
-  if(!laps.length){alert('Belum ada hasil untuk di-screenshot.');return}
-  var r=lastResult,S=2,W=720,pad=28,maxLaps=12;
-  var shown=laps.slice(0,maxLaps),extra=laps.length-shown.length;
-  var mrows=Math.ceil(r.mets.length/2);var H=70+ (shown.length+(extra>0?1:0))*46+30 + 50+r.lines.length*30 + 30 + mrows*130 + 70;
-  var c=document.createElement('canvas');c.width=W*S;c.height=H*S;var g=c.getContext('2d');g.scale(S,S);
-  var F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-  function rr(x,y,w,h,rad,fill){g.fillStyle=fill;g.beginPath();g.moveTo(x+rad,y);g.arcTo(x+w,y,x+w,y+h,rad);g.arcTo(x+w,y+h,x,y+h,rad);g.arcTo(x,y+h,x,y,rad);g.arcTo(x,y,x+w,y,rad);g.closePath();g.fill()}
-  g.fillStyle='#f4f4f6';g.fillRect(0,0,W,H);
-  g.fillStyle='#ede7f6';g.fillRect(0,0,W,60);
-  g.fillStyle='#1f2330';g.font='600 22px '+F;g.textAlign='center';g.fillText(r.title,W/2,38);
-  var y=72;
-  rr(14,y,W-28,shown.length*46+(extra>0?46:0)+20,16,'#fff');y+=10;
-  g.textAlign='left';
-  shown.forEach(function(x,i){
-    g.fillStyle='#e3f0fc';g.beginPath();g.arc(pad+18,y+23,18,0,7);g.fill();
-    g.fillStyle='#1976d2';g.font='600 16px '+F;g.textAlign='center';g.fillText(i+1,pad+18,y+29);
-    g.fillStyle='#1f2330';g.font='20px '+F;g.textAlign='left';g.fillText(x.batch>1?(x.raw.toFixed(1)+' s  per '+x.batch+' unit'):(x.dur.toFixed(1)+' s'),pad+52,y+30);y+=46});
-  if(extra>0){g.fillStyle='#6b7080';g.font='15px '+F;g.fillText('+ '+extra+' lap lainnya',pad+52,y+28);y+=46}
-  y+=24;
-  rr(14,y,W-28,50+r.lines.length*30,16,'#fff');
-  g.fillStyle='#1f2330';g.font='600 22px '+F;g.fillText('Result Summary',pad,y+36);
-  g.font='16px '+F;r.lines.forEach(function(l,i){g.fillText(l,pad,y+68+i*30)});
-  y+=50+r.lines.length*30+16;
-  var cw=(W-28-12)/2;
-  r.mets.forEach(function(m,i){
-    var full=(r.mets.length%2&&i===r.mets.length-1),w2=full?(W-28):cw;
-    var x=full?14:14+(i%2)*(cw+12),yy=y+Math.floor(i/2)*130;
-    rr(x,yy,w2,118,16,'#fff');
-    g.textAlign='center';g.fillStyle='#6b7080';g.font='15px '+F;g.fillText(m[0],x+w2/2,yy+34);
-    g.fillStyle=m[3];g.font='700 40px '+F;var t=String(m[1]);g.fillText(t,x+w2/2,yy+84);
-    g.fillStyle='#6b7080';g.font='14px '+F;var tw=g.measureText(t).width;
-  });
-  y+=mrows*130;
-  g.textAlign='center';g.fillStyle='#9094a3';g.font='13px '+F;
-  g.fillText(new Date().toLocaleString('id-ID')+'  ·  tidak disimpan ke data',W/2,y+30);
-  c.toBlob(function(b){
-    var fname='time-study-'+r.mode+'-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.png';
-    showShot(b,fname,r.title);
-  },'image/png');
-};
-var shotUrl=null;
-function showShot(blob,fname,title){
-  if(shotUrl)URL.revokeObjectURL(shotUrl);
-  shotUrl=URL.createObjectURL(blob);
-  $('shotImg').src=shotUrl;$('shotBox').style.display='flex';
-  $('shotShare').onclick=function(){
-    var file=null;try{file=new File([blob],fname,{type:'image/png'})}catch(e){}
-    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-      navigator.share({files:[file],title:title}).catch(function(){});
-    }else{dl(blob,fname)}
-  };
-  $('shotDl').onclick=function(){dl(blob,fname)};
+var shotOn=false,hintT=null,lastTap=0;
+function notifyParent(on){try{window.parent.postMessage({tsShot:on},'*')}catch(e){}}
+function flashHint(){var h=$('shotHint');h.style.display='block';clearTimeout(hintT);hintT=setTimeout(function(){h.style.display='none'},2500)}
+function enterShot(){
+  if(!laps.length){alert('Belum ada hasil. Catat minimal 1 lap dulu.');return}
+  if(isRunning)toggleTimer();
+  var r=lastResult;
+  $('stName').textContent=r.title+(r.name?' · '+r.name:'');
+  $('stDate').textContent=new Date().toLocaleString('id-ID');
+  document.body.classList.add('shotmode');shotOn=true;window.scrollTo(0,0);notifyParent(true);flashHint();
 }
-function dl(blob,fname){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},3000)}
-$('shotClose').onclick=function(){$('shotBox').style.display='none'};
+function exitShot(){document.body.classList.remove('shotmode');shotOn=false;$('shotHint').style.display='none';notifyParent(false)}
+$('bshot').onclick=enterShot;
+document.addEventListener('click',function(){
+  if(!shotOn)return;
+  var n=Date.now();
+  if(n-lastTap<400){exitShot();lastTap=0}else{lastTap=n;flashHint()}
+});
 
 try{fields();setStart('start');render()}catch(e){var st=$('status');if(st)st.textContent='Error: '+e.message}
 </script>
