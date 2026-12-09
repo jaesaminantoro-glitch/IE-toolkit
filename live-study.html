@@ -128,7 +128,7 @@ function render(){
   updateLapLabel();
   var L=$('laps');
   L.innerHTML=laps.length
-    ?laps.map(function(x,i){return '<div class="lap"><div class="n">'+(i+1)+'</div><span>'+x.dur.toFixed(1)+' s'+(x.batch>1?' <small style="color:#6b7080;font-size:12px">[×'+x.batch+'u]</small>':'')+'</span></div>'}).join('')+'<button class="undo" id="bundo">Hapus lap terakhir</button>'
+    ?laps.map(function(x,i){return '<div class="lap"><div class="n">'+(i+1)+'</div><span>'+(x.batch>1?x.raw.toFixed(1)+' s <small style="color:#6b7080;font-size:13px">÷ '+x.batch+' unit = '+x.dur.toFixed(1)+' s/unit</small>':x.dur.toFixed(1)+' s')+'</span></div>'}).join('')+'<button class="undo" id="bundo">Hapus lap terakhir</button>'
     :'<div class="none">Belum ada lap. Tekan Start, lalu Lap di akhir setiap siklus.</div>';
   var u=$('bundo');if(u)u.onclick=function(){removeLap(laps.length-1)};
   lastResult=compute();
@@ -213,7 +213,7 @@ $('bshot').onclick=function(){
   shown.forEach(function(x,i){
     g.fillStyle='#e3f0fc';g.beginPath();g.arc(pad+18,y+23,18,0,7);g.fill();
     g.fillStyle='#1976d2';g.font='600 16px '+F;g.textAlign='center';g.fillText(i+1,pad+18,y+29);
-    g.fillStyle='#1f2330';g.font='20px '+F;g.textAlign='left';g.fillText(x.dur.toFixed(1)+' s'+(x.batch>1?'  [×'+x.batch+'u]':''),pad+52,y+30);y+=46});
+    g.fillStyle='#1f2330';g.font='20px '+F;g.textAlign='left';g.fillText(x.batch>1?(x.raw.toFixed(1)+' s ÷ '+x.batch+' unit = '+x.dur.toFixed(1)+' s/unit'):(x.dur.toFixed(1)+' s'),pad+52,y+30);y+=46});
   if(extra>0){g.fillStyle='#6b7080';g.font='15px '+F;g.fillText('+ '+extra+' lap lainnya',pad+52,y+28);y+=46}
   y+=24;
   rr(14,y,W-28,50+r.lines.length*30,16,'#fff');
